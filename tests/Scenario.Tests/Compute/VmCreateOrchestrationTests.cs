@@ -1430,6 +1430,37 @@ public class VmCreateOrchestrationTests
     }
 
     [Fact]
+    public void CustomData_Cli_IsSentAsBase64()
+    {
+        string body = RecordVmBody([.. s_cliArgs, "--custom-data", "#cloud-config"]);
+
+        Assert.Contains("\"customData\":\"I2Nsb3VkLWNvbmZpZw==\"", body);
+    }
+
+    [Fact]
+    public void CustomData_PowerShell_IsSentAsBase64()
+    {
+        var parameters = PsParameters();
+        parameters["CustomData"] = "#cloud-config";
+
+        var record = RecordPowerShell(new FakeVmArmBackend(SubscriptionId), parameters);
+
+        Assert.Contains("\"customData\":\"I2Nsb3VkLWNvbmZpZw==\"", PutBody(record, "/virtualMachines/"));
+    }
+
+    [Fact]
+    public void ComputerName_TooLongForWindows_FailsBeforeCreatingNetworkResources()
+    {
+        var (record, error) = RecordCliFailure(
+            new FakeVmArmBackend(SubscriptionId),
+            [.. s_cliArgs, "--computer-name", "contoso-frontend-prod-01"]);
+
+        Assert.IsType<UsageErrorException>(error);
+        Assert.Contains("15 characters", error.Message);
+        AssertNoNetworkDependencyWrites(record);
+    }
+
+    [Fact]
     public void FailedDetailRead_FailsVmCreate_AfterTheVmIsCreated()
     {
         var record = new SessionRecord();

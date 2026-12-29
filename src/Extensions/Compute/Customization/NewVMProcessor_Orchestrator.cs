@@ -28,6 +28,10 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
 
         public string? OsDiskDeleteOption { get; set; }
 
+        public string? ComputerName { get; set; }
+
+        public string? CustomData { get; set; }
+
         [ParameterGroup("Security Arguments")]
         public string? SecurityType { get; set; }
 
@@ -120,6 +124,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
                 throw AzclipsErrorException.UsageError("SSH public keys require a Linux marketplace image. Specify a Linux marketplace image URN.");
             }
 
+            string computerName = OSProfileResolver.ResolveComputerName(ComputerName, Name, operatingSystemType);
             ResolvedLinuxProfile? linuxProfile = null;
             if (operatingSystemType.Equals(OperatingSystemTypes.Linux, StringComparison.OrdinalIgnoreCase))
             {
@@ -186,6 +191,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
                 p.OsDiskDeleteOption = OsDiskDeleteOption;
                 p.AdminUsername = AdminUsername;
                 p.AdminPassword = string.IsNullOrEmpty(AdminPassword) ? null : AdminPassword;
+                p.ComputerName = computerName;
+                p.CustomData = OSProfileResolver.ResolveCustomData(CustomData);
                 p.IncludeWindowsConfiguration = operatingSystemType.Equals(OperatingSystemTypes.Windows, StringComparison.OrdinalIgnoreCase);
                 p.SecurityType = securityProfile.SecurityType;
                 p.SecureBootEnabled = securityProfile.SecureBootEnabled;

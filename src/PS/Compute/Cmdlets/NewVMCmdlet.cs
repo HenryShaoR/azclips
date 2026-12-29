@@ -45,6 +45,12 @@ public class NewVMCmdlet : PSCmdlet
     public string? OSDiskDeleteOption { get; set; }
 
     [Parameter(Mandatory = false)]
+    public string? ComputerName { get; set; }
+
+    [Parameter(Mandatory = false)]
+    public string? CustomData { get; set; }
+
+    [Parameter(Mandatory = false)]
     [Alias("ImageName")]
     public string? Image { get; set; }
 
@@ -106,7 +112,7 @@ public class NewVMCmdlet : PSCmdlet
     public string? PublicIpAddressName { get; set; }
 
     [Parameter(Mandatory = false)]
-    public Hashtable? Tags { get; set; }
+    public Hashtable? Tag { get; set; }
 
     [Parameter(Mandatory = false)]
     public string? Profile { get; set; }
@@ -134,6 +140,8 @@ public class NewVMCmdlet : PSCmdlet
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Zone)))                           { parameters.Add("Zone", Zone!); }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(StorageSku)))                     { parameters.Add("StorageSku", StorageSku!); }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(OSDiskDeleteOption)))             { parameters.Add("OSDiskDeleteOption", OSDiskDeleteOption!); }
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(ComputerName)))                   { parameters.Add("ComputerName", ComputerName!); }
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(CustomData)))                     { parameters.Add("CustomData", ResolveFileOrText(CustomData!)); }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Image)))                          { parameters.Add("Image", Image!); }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(SecurityType)))                   { parameters.Add("SecurityType", SecurityType!); }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(OSDiskSecurityEncryptionType)))   { parameters.Add("OsDiskSecurityEncryptionType", OSDiskSecurityEncryptionType!); }
@@ -142,7 +150,7 @@ public class NewVMCmdlet : PSCmdlet
         if (EnableVtpm.HasValue)                                                              { parameters.Add("EnableVtpm", EnableVtpm.Value); }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(SshKeyValues)) && SshKeyValues is not null)
         {
-            parameters.Add("SshKeyValues", SshKeyValues.Select(ResolveSshKeyValue).ToList());
+            parameters.Add("SshKeyValues", SshKeyValues.Select(ResolveFileOrText).ToList());
         }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(VirtualNetworkName)))             { parameters.Add("VirtualNetworkName", VirtualNetworkName); }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(SubnetName)))                     { parameters.Add("SubnetName", SubnetName!); }
@@ -157,7 +165,7 @@ public class NewVMCmdlet : PSCmdlet
         // Omitted or $null keeps the default public IP; "" is forwarded because it means none.
         if (MyInvocation.BoundParameters.ContainsKey(nameof(PublicIpAddressName)) && PublicIpAddressName is not null) { parameters.Add("PublicIpAddressName", PublicIpAddressName); }
         // Omitted or $null sends no tags.
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Tags)) && Tags is not null) { parameters.Add("Tags", VmCmdletArgumentConverter.ToTagsInput(Tags)); }
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Tag)) && Tag is not null) { parameters.Add("Tags", VmCmdletArgumentConverter.ToTagsInput(Tag)); }
 
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Profile)))
         {
@@ -173,21 +181,23 @@ public class NewVMCmdlet : PSCmdlet
         session.Run();
     }
 
-    private string ResolveSshKeyValue(string sshKeyValue)
+    // Resolves a file path against the PowerShell location, which the processor doesn't know. Text is returned as is.
+    private string ResolveFileOrText(string value)
     {
-        if (string.IsNullOrWhiteSpace(sshKeyValue))
+        if (string.IsNullOrWhiteSpace(value))
         {
-            return sshKeyValue;
+            return value;
         }
 
         try
         {
-            string resolvedPath = SessionState.Path.GetUnresolvedProviderPathFromPSPath(sshKeyValue);
-            return File.Exists(resolvedPath) ? resolvedPath : sshKeyValue;
+            string resolvedPath = SessionState.Path.GetUnresolvedProviderPathFromPSPath(value);
+            return File.Exists(resolvedPath) ? resolvedPath : value;
         }
-        catch (System.Management.Automation.DriveNotFoundException)
+        catch (SessionStateException)
         {
-            return sshKeyValue;
+            // Text with a colon in it looks like a path on an unknown drive or provider.
+            return value;
         }
     }
 

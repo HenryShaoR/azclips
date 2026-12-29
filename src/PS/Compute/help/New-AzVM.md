@@ -22,13 +22,14 @@ Create a virtual machine with a new network interface or attach existing network
 ```
 New-AzVM -Name <string> -Location <string> -ResourceGroupName <string> -VmSize <string>
  -AdminUsername <string> [-SubscriptionId <string>] [-Zone <string>]
- [-StorageSku <string>] [-OSDiskDeleteOption <string>] [-Image <string>] [-SecurityType <string>]
+ [-StorageSku <string>] [-OSDiskDeleteOption <string>] [-ComputerName <string>]
+ [-CustomData <string>] [-Image <string>] [-SecurityType <string>]
  [-OSDiskSecurityEncryptionType <string>] [-OSDiskSecureVMDiskEncryptionSet <string>]
  [-EnableSecureBoot <bool>] [-EnableVtpm <bool>] [-AdminPassword <string>]
  [-SshKeyValues <string[]>] [-VirtualNetworkName <string>] [-SecurityGroupName <string>]
  [-SubnetName <string>] [-NetworkInterfaceDeleteOption <string>] [-SubnetNames <string[]>]
  [-SubnetAddressPrefixes <string[][]>] [-AddressPrefixes <string[]>] [-AcceleratedNetworking]
- [-PublicIpAddressName <string>] [-Tags <hashtable>] [-Profile <string>] [-WhatIf] [-Confirm]
+ [-PublicIpAddressName <string>] [-Tag <hashtable>] [-Profile <string>] [-WhatIf] [-Confirm]
  [<CommonParameters>]
 ```
 
@@ -37,10 +38,11 @@ New-AzVM -Name <string> -Location <string> -ResourceGroupName <string> -VmSize <
 ```
 New-AzVM -Name <string> -Location <string> -ResourceGroupName <string> -VmSize <string>
  -AdminUsername <string> -NetworkInterfaceId <string[]> [-SubscriptionId <string>] [-Zone <string>]
- [-StorageSku <string>] [-OSDiskDeleteOption <string>] [-Image <string>] [-SecurityType <string>]
+ [-StorageSku <string>] [-OSDiskDeleteOption <string>] [-ComputerName <string>]
+ [-CustomData <string>] [-Image <string>] [-SecurityType <string>]
  [-OSDiskSecurityEncryptionType <string>] [-OSDiskSecureVMDiskEncryptionSet <string>]
  [-EnableSecureBoot <bool>] [-EnableVtpm <bool>] [-AdminPassword <string>]
- [-SshKeyValues <string[]>] [-NetworkInterfaceDeleteOption <string>] [-Tags <hashtable>]
+ [-SshKeyValues <string[]>] [-NetworkInterfaceDeleteOption <string>] [-Tag <hashtable>]
  [-Profile <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -62,6 +64,8 @@ Use `-PublicIpAddressName` to choose the public IP address by name or resource I
 Use `-Zone` to place the virtual machine in a single availability zone.
 Use `-StorageSku` to choose the storage SKU of the managed OS disk.
 Use `-OSDiskDeleteOption` to choose whether the OS disk is deleted or kept when the virtual machine is deleted.
+The host name is the virtual machine name unless `-ComputerName` sets a different one.
+Use `-CustomData` to pass data such as a cloud-init configuration to the virtual machine, as text or a file path.
 For Linux images, use `-SshKeyValues` with inline SSH public keys or public key file paths. `-AdminPassword` is optional when at least one SSH public key is supplied; omitting it disables password authentication.
 Use this command when you want a one-shot VM deployment without composing the underlying resources individually.
 
@@ -155,7 +159,7 @@ Provision the same stack and tag the virtual machine, network interface, virtual
 
 ```powershell
 $adminPassword = 'P@ssw0rd-replace-me!'
-New-AzVM -Name myvm -Location eastus -ResourceGroupName myrg -VmSize Standard_D2s_v3 -AdminUsername azureuser -AdminPassword $adminPassword -VirtualNetworkName myvnet -Tags @{ env = 'prod'; owner = 'team-a' }
+New-AzVM -Name myvm -Location eastus -ResourceGroupName myrg -VmSize Standard_D2s_v3 -AdminUsername azureuser -AdminPassword $adminPassword -VirtualNetworkName myvnet -Tag @{ env = 'prod'; owner = 'team-a' }
 ```
 
 ### Create a VM in availability zone 1
@@ -183,6 +187,14 @@ Delete the managed OS disk when the VM is deleted.
 ```powershell
 $adminPassword = 'P@ssw0rd-replace-me!'
 New-AzVM -Name myvm -Location eastus -ResourceGroupName myrg -VmSize Standard_D2s_v3 -AdminUsername azureuser -AdminPassword $adminPassword -VirtualNetworkName myvnet -OSDiskDeleteOption Delete
+```
+
+### Create a Linux VM with its own host name and a cloud-init file
+
+Name the VM `contoso-frontend-prod-01` and its host `web01`, and configure it with `cloud-init.yml` from the current location.
+
+```powershell
+New-AzVM -Name contoso-frontend-prod-01 -Location eastus -ResourceGroupName myrg -VmSize Standard_D2s_v3 -Image Canonical:0001-com-ubuntu-server-jammy:22_04-lts-gen2:latest -ComputerName web01 -CustomData cloud-init.yml -AdminUsername azureuser -SshKeyValues ~/.ssh/id_rsa.pub -VirtualNetworkName myvnet
 ```
 
 ## PARAMETERS
@@ -272,6 +284,27 @@ AcceptedValues: []
 HelpMessage: ''
 ```
 
+### -ComputerName
+
+Host name of the virtual machine, at most 15 characters for Windows and 64 for Linux. Defaults to the virtual machine name.
+
+```yaml
+Type: System.String
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
 ### -Confirm
 
 Prompts you for confirmation before running the cmdlet.
@@ -282,6 +315,27 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases:
 - cf
+ParameterSets:
+- Name: (All)
+  Position: Named
+  IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+DontShow: false
+AcceptedValues: []
+HelpMessage: ''
+```
+
+### -CustomData
+
+Custom data for the virtual machine, such as a cloud-init configuration, as text or a file path. At most 65,535 bytes. Do not include secrets.
+
+```yaml
+Type: System.String
+DefaultValue: ''
+SupportsWildcards: false
+Aliases: []
 ParameterSets:
 - Name: (All)
   Position: Named
@@ -762,7 +816,7 @@ AcceptedValues: []
 HelpMessage: ''
 ```
 
-### -Tags
+### -Tag
 
 Tags to apply to the virtual machine and to every network resource the command creates.
 Resources the command only attaches keep their own tags, such as network interfaces supplied through `-NetworkInterfaceId`, the virtual network of an existing subnet selected with `-SubnetName`, or an existing network security group or public IP address.

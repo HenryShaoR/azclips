@@ -17,6 +17,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
         public string VmSize { get; set; } = string.Empty;
         public string AdminUsername { get; set; } = string.Empty;
         public string? AdminPassword { get; set; }
+        public string? ComputerName { get; set; }
+        public string? CustomData { get; set; }
         public string OsDiskCreateOption { get; set; } = "FromImage";
         public string ImagePublisher { get; set; } = "MicrosoftWindowsServer";
         public string ImageOffer { get; set; } = "WindowsServer";
@@ -83,6 +85,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
                         ComputerName = Name,
                         AdminUsername = AdminUsername,
                         AdminPassword = AdminPassword,
+                        CustomData = CustomData,
                         WindowsConfiguration = IncludeWindowsConfiguration ? new WindowsConfiguration() : null,
                         LinuxConfiguration = LinuxDisablePasswordAuthentication is null && LinuxSshPublicKeyData.Count == 0
                             ? null
